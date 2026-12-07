@@ -1,0 +1,53 @@
+import sqlite3
+import subprocess
+import hashlib
+import pickle
+import requests
+
+# Issue 1: Hardcoded secret / API key
+STRIPE_API_KEY = "sk_live_51N9x82K9x82K9x82K9x82K9x82K9x82K9x82"
+
+# Issue 2: Mutable default argument bug
+def add_user_role(username, role, roles_list=[]):
+    roles_list.append(role)
+    return {username: roles_list}
+
+def get_user_data(user_id):
+    conn = sqlite3.connect("production.db")
+    cursor = conn.cursor()
+    
+    # Issue 3: SQL Injection vulnerability
+    query = f"SELECT * FROM users WHERE id = '{user_id}'"
+    cursor.execute(query)
+    
+    result = cursor.fetchall()
+    # Issue 4: Connection not closed in a finally block/context manager
+    conn.close()
+    return result
+
+def hash_password(password):
+    # Issue 5: Weak/broken hashing algorithm (MD5) without salt
+    return hashlib.md5(password.encode()).hexdigest()
+
+def ping_server(hostname):
+    # Issue 6: Command Injection vulnerability via shell=True
+    command = f"ping -c 1 {hostname}"
+    output = subprocess.check_output(command, shell=True)
+    return output
+
+def load_session(session_bytes):
+    # Issue 7: Insecure deserialization
+    return pickle.loads(session_bytes)
+
+def calculate_average_age(users):
+    # Issue 8: Potential ZeroDivisionError if users list is empty
+    total = 0
+    for i in range(len(users)):
+        # Issue 9: Non-Pythonic indexing and potential KeyError
+        total += users[i]['age']
+    return total / len(users)
+
+def fetch_external_config(url):
+    # Issue 10: SSRF risk, disabled SSL verification, and no timeout
+    response = requests.get(url, verify=False)
+    return response.json()
